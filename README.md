@@ -40,7 +40,7 @@ Vercel instala las dependencias (`npm install`) automáticamente.
 
 - **Plan de Vercel:** la generación usa Chromium (para el PDF) y rasteriza íconos (para el .pptx), así que conviene el plan **Pro** (la función está configurada a 60 s y ~1.8 GB en `vercel.json`). En el plan Hobby puede cortarse por tiempo.
 - **Datos fijos de marca** (firma, cifras, condiciones): `assets/config-effi.json`. Solo la Gerencia los cambia.
-- **Precios de los planes:** `assets/planes.json` **y** `public/planes.json` (deben quedar iguales). Business 2, 3 y 4 vienen con precio; los demás en `null` para completar. Si cambias precios, edita los dos archivos.
+- **Precios por país:** el catálogo multi-país está en `public/planes.json`: trae las 6 monedas (Colombia COP, Costa Rica CRC, Ecuador USD, Guatemala GTQ, Rep. Dominicana DOP, Otros países USD), todos los planes con su precio **mensual** por país (el anual se calcula con −20 %), y los adicionales. El cotizador tiene un **selector de país** que cambia moneda, precios y adicionales. Factura, firma y capacitación tienen valor real en Colombia y **estimado editable** en los demás países: confírmalos y edítalos en `public/planes.json`. Si cambian precios, edita ese archivo.
 - **PDF vs PPTX:** el .pptx es el entregable oficial; el PDF es una versión HTML equivalente. Si quieres el PDF idéntico al .pptx, ábrelo en PowerPoint y “Guardar como PDF”.
 
 ## Local (opcional)

@@ -1,24 +1,379 @@
 {
-  "_nota": "Catálogo de planes de Effi ERP (Colombia, COP). Precios confirmados solo para BUSINESS 2, 3 y 4. En los demás, mensual/anual van en null: pídeselos al comercial antes de usarlos. El anual equivale a mensual × 12 con 20% de descuento. Solo la Gerencia de Estrategia Comercial actualiza este archivo.",
-  "moneda": "COP",
-  "descuento_anual": 0.20,
-  "usuario_adicional_mes": 35000,
-  "empleado_adicional_mes": 3500,
-  "adicionales": {
-    "factura_electronica": { "concepto": "Factura electrónica (plan anual ilimitado)", "valor": 240000 },
-    "firma_electronica": { "concepto": "Firma electrónica (certificado digital anual)", "valor": 240000 },
-    "capacitacion_hora": 40000
-  },
-  "planes": [
-    { "nombre": "START",      "sucursales": 1,  "usuarios": 2,   "empleados": 8,   "mensual": null,   "anual": null },
-    { "nombre": "PRO",        "sucursales": 2,  "usuarios": 4,   "empleados": 16,  "mensual": null,   "anual": null },
-    { "nombre": "BUSINESS 1", "sucursales": 3,  "usuarios": 6,   "empleados": 24,  "mensual": null,   "anual": null },
-    { "nombre": "BUSINESS 2", "sucursales": 4,  "usuarios": 8,   "empleados": 32,  "mensual": 260000, "anual": 2496000 },
-    { "nombre": "BUSINESS 3", "sucursales": 6,  "usuarios": 10,  "empleados": 40,  "mensual": 300000, "anual": 2880000 },
-    { "nombre": "BUSINESS 4", "sucursales": 8,  "usuarios": 15,  "empleados": 60,  "mensual": 375000, "anual": 3600000 },
-    { "nombre": "BUSINESS 5", "sucursales": 10, "usuarios": 20,  "empleados": 80,  "mensual": null,   "anual": null },
-    { "nombre": "BUSINESS 6", "sucursales": 16, "usuarios": 30,  "empleados": 120, "mensual": null,   "anual": null },
-    { "nombre": "BUSINESS 7", "sucursales": 20, "usuarios": 40,  "empleados": 160, "mensual": null,   "anual": null }
+  "_nota": "Catálogo multi-país de Effi ERP. Precios MENSUALES por país (fuente: tabla de precios de Grupo Effi). El anual = mensual × 12 con 20% de descuento. Usuario y empleado adicional son reales por país. Factura, firma y capacitación: Colombia con valor real; los demás países con estimado editable (confirmar). Solo la Gerencia de Estrategia Comercial actualiza este archivo.",
+  "descuento_anual": 0.2,
+  "paises": [
+    {
+      "codigo": "CO",
+      "nombre": "Colombia",
+      "moneda": "COP",
+      "simbolo": "$",
+      "decimales": 0,
+      "locale": "es-CO",
+      "usuario_adicional_mes": 35000,
+      "empleado_adicional_mes": 3500,
+      "factura_electronica": 240000,
+      "firma_electronica": 240000,
+      "capacitacion_hora": 40000,
+      "documento_nota": "Reporte mensual ilimitado de facturación electrónica: $25.000 COP/mes (anual $240.000).",
+      "firma_estimada": false,
+      "factura_estimada": false,
+      "transportadoras": [
+        "Domina",
+        "Coordinadora",
+        "TCC",
+        "Servientrega",
+        "Envía",
+        "Inter Rapidísimo"
+      ]
+    },
+    {
+      "codigo": "CRC",
+      "nombre": "Costa Rica",
+      "moneda": "CRC",
+      "simbolo": "₡",
+      "decimales": 0,
+      "locale": "es-CO",
+      "usuario_adicional_mes": 7700,
+      "empleado_adicional_mes": 770,
+      "factura_electronica": null,
+      "firma_electronica": null,
+      "capacitacion_hora": 8800,
+      "documento_nota": "Facturación ante Hacienda: próximamente. Documento electrónico ₡24 c/u cuando se lance.",
+      "firma_estimada": true,
+      "factura_estimada": true,
+      "transportadoras": [
+        "Red Logistic"
+      ]
+    },
+    {
+      "codigo": "EC",
+      "nombre": "Ecuador",
+      "moneda": "USD",
+      "simbolo": "$",
+      "decimales": 2,
+      "locale": "en-US",
+      "usuario_adicional_mes": 12,
+      "empleado_adicional_mes": 1.2,
+      "factura_electronica": 96,
+      "firma_electronica": null,
+      "capacitacion_hora": 14,
+      "documento_nota": "Reporte mensual ilimitado de facturación electrónica (SRI): $10 USD/mes (anual $96).",
+      "firma_estimada": true,
+      "factura_estimada": false,
+      "transportadoras": [
+        "Servientrega Ecuador",
+        "Gintracom",
+        "Laar Courier"
+      ]
+    },
+    {
+      "codigo": "GT",
+      "nombre": "Guatemala",
+      "moneda": "GTQ",
+      "simbolo": "Q",
+      "decimales": 0,
+      "locale": "es-CO",
+      "usuario_adicional_mes": 110,
+      "empleado_adicional_mes": 11,
+      "factura_electronica": null,
+      "firma_electronica": null,
+      "capacitacion_hora": 120,
+      "documento_nota": "Factura electrónica en línea (FEL, SAT): Q0.2 por documento, aparte del plan.",
+      "firma_estimada": true,
+      "factura_estimada": true,
+      "transportadoras": [
+        "Cargo Expreso"
+      ]
+    },
+    {
+      "codigo": "DO",
+      "nombre": "República Dominicana",
+      "moneda": "DOP",
+      "simbolo": "RD$",
+      "decimales": 0,
+      "locale": "es-CO",
+      "usuario_adicional_mes": 800,
+      "empleado_adicional_mes": 80,
+      "factura_electronica": null,
+      "firma_electronica": 2360,
+      "capacitacion_hora": 900,
+      "documento_nota": "e-CF ante la DGII: RD$3 por documento. Firma electrónica RD$2.360.",
+      "firma_estimada": false,
+      "factura_estimada": true,
+      "transportadoras": [
+        "Gintracom"
+      ]
+    },
+    {
+      "codigo": "OTHER",
+      "nombre": "Otros países (USD)",
+      "moneda": "USD",
+      "simbolo": "$",
+      "decimales": 2,
+      "locale": "en-US",
+      "usuario_adicional_mes": 12,
+      "empleado_adicional_mes": 1.2,
+      "factura_electronica": 96,
+      "firma_electronica": null,
+      "capacitacion_hora": 14,
+      "documento_nota": "Reporte mensual ilimitado de facturación electrónica: $10 USD/mes (anual $96).",
+      "firma_estimada": true,
+      "factura_estimada": false,
+      "transportadoras": []
+    }
   ],
-  "_enterprise_corporate": "Los planes ENTERPRISE (desde 50 usuarios) y CORPORATE (desde 100 usuarios) se cotizan con propuesta especial de la Gerencia de Estrategia Comercial."
+  "planes": [
+    {
+      "nombre": "START",
+      "sucursales": 1,
+      "usuarios": 2,
+      "empleados": 8,
+      "precios": {
+        "CO": 110000,
+        "CRC": 24100,
+        "EC": 37,
+        "GT": 330,
+        "DO": 2400,
+        "OTHER": 37
+      }
+    },
+    {
+      "nombre": "PRO",
+      "sucursales": 2,
+      "usuarios": 4,
+      "empleados": 16,
+      "precios": {
+        "CO": 140000,
+        "CRC": 30600,
+        "EC": 46,
+        "GT": 420,
+        "DO": 3000,
+        "OTHER": 46
+      }
+    },
+    {
+      "nombre": "BUSINESS 1",
+      "sucursales": 3,
+      "usuarios": 6,
+      "empleados": 24,
+      "precios": {
+        "CO": 200000,
+        "CRC": 43800,
+        "EC": 66,
+        "GT": 590,
+        "DO": 4300,
+        "OTHER": 66
+      }
+    },
+    {
+      "nombre": "BUSINESS 2",
+      "sucursales": 4,
+      "usuarios": 8,
+      "empleados": 32,
+      "precios": {
+        "CO": 260000,
+        "CRC": 56900,
+        "EC": 86,
+        "GT": 770,
+        "DO": 5600,
+        "OTHER": 86
+      }
+    },
+    {
+      "nombre": "BUSINESS 3",
+      "sucursales": 6,
+      "usuarios": 10,
+      "empleados": 40,
+      "precios": {
+        "CO": 300000,
+        "CRC": 65600,
+        "EC": 99,
+        "GT": 880,
+        "DO": 6400,
+        "OTHER": 99
+      }
+    },
+    {
+      "nombre": "BUSINESS 4",
+      "sucursales": 8,
+      "usuarios": 15,
+      "empleados": 60,
+      "precios": {
+        "CO": 375000,
+        "CRC": 82000,
+        "EC": 124,
+        "GT": 1100,
+        "DO": 8000,
+        "OTHER": 124
+      }
+    },
+    {
+      "nombre": "BUSINESS 5",
+      "sucursales": 10,
+      "usuarios": 20,
+      "empleados": 80,
+      "precios": {
+        "CO": 480000,
+        "CRC": 105000,
+        "EC": 158,
+        "GT": 1410,
+        "DO": 10300,
+        "OTHER": 158
+      }
+    },
+    {
+      "nombre": "BUSINESS 6",
+      "sucursales": 16,
+      "usuarios": 30,
+      "empleados": 120,
+      "precios": {
+        "CO": 690000,
+        "CRC": 150900,
+        "EC": 227,
+        "GT": 2030,
+        "DO": 14800,
+        "OTHER": 227
+      }
+    },
+    {
+      "nombre": "BUSINESS 7",
+      "sucursales": 20,
+      "usuarios": 40,
+      "empleados": 160,
+      "precios": {
+        "CO": 880000,
+        "CRC": 192400,
+        "EC": 290,
+        "GT": 2590,
+        "DO": 18800,
+        "OTHER": 290
+      }
+    },
+    {
+      "nombre": "ENTERPRISE 1",
+      "sucursales": 25,
+      "usuarios": 50,
+      "empleados": 200,
+      "precios": {
+        "CO": 1050000,
+        "CRC": 229500,
+        "EC": 345,
+        "GT": 3080,
+        "DO": 22400,
+        "OTHER": 345
+      }
+    },
+    {
+      "nombre": "ENTERPRISE 2",
+      "sucursales": 30,
+      "usuarios": 60,
+      "empleados": 240,
+      "precios": {
+        "CO": 1200000,
+        "CRC": 262300,
+        "EC": 395,
+        "GT": 3520,
+        "DO": 25600,
+        "OTHER": 395
+      }
+    },
+    {
+      "nombre": "ENTERPRISE 3",
+      "sucursales": 35,
+      "usuarios": 70,
+      "empleados": 280,
+      "precios": {
+        "CO": 1260000,
+        "CRC": 275400,
+        "EC": 414,
+        "GT": 3700,
+        "DO": 26900,
+        "OTHER": 414
+      }
+    },
+    {
+      "nombre": "ENTERPRISE 4",
+      "sucursales": 40,
+      "usuarios": 80,
+      "empleados": 320,
+      "precios": {
+        "CO": 1280000,
+        "CRC": 279800,
+        "EC": 421,
+        "GT": 3760,
+        "DO": 27400,
+        "OTHER": 421
+      }
+    },
+    {
+      "nombre": "CORPORATE 1",
+      "sucursales": 50,
+      "usuarios": 100,
+      "empleados": 400,
+      "precios": {
+        "CO": 1400000,
+        "CRC": 306000,
+        "EC": 460,
+        "GT": 4110,
+        "DO": 29900,
+        "OTHER": 460
+      }
+    },
+    {
+      "nombre": "CORPORATE 2",
+      "sucursales": 62,
+      "usuarios": 125,
+      "empleados": 500,
+      "precios": {
+        "CO": 1625000,
+        "CRC": 355200,
+        "EC": 534,
+        "GT": 4770,
+        "DO": 34700,
+        "OTHER": 534
+      }
+    },
+    {
+      "nombre": "CORPORATE 3",
+      "sucursales": 75,
+      "usuarios": 150,
+      "empleados": 600,
+      "precios": {
+        "CO": 1800000,
+        "CRC": 393500,
+        "EC": 592,
+        "GT": 5280,
+        "DO": 38400,
+        "OTHER": 592
+      }
+    },
+    {
+      "nombre": "CORPORATE 4",
+      "sucursales": 88,
+      "usuarios": 175,
+      "empleados": 700,
+      "precios": {
+        "CO": 1925000,
+        "CRC": 420800,
+        "EC": 633,
+        "GT": 5650,
+        "DO": 41100,
+        "OTHER": 633
+      }
+    },
+    {
+      "nombre": "CORPORATE 5",
+      "sucursales": 100,
+      "usuarios": 200,
+      "empleados": 800,
+      "precios": {
+        "CO": 2000000,
+        "CRC": 437200,
+        "EC": 658,
+        "GT": 5870,
+        "DO": 42700,
+        "OTHER": 658
+      }
+    }
+  ]
 }
