@@ -81,7 +81,6 @@
       <div class="field"><label>Ciudad</label><input type="text" id="ciudad" placeholder="Medellín"></div>
       <div class="field"><label>Fecha</label><input type="date" id="fecha"></div>
       <div class="field"><label>Vigencia (hasta)</label><input type="date" id="vigencia"></div>
-      <div class="field"><label>Título de ventajas</label><input type="text" id="ventajas" placeholder="Ventajas para el área de tecnología"></div>
     </div>
     <div class="field"><label>Solicitud del cliente (opcional — se arma sola con el plan y los servicios)</label><textarea id="solicitud" placeholder="Déjalo vacío y se genera automáticamente. Solo escribe aquí si quieres personalizar el texto."></textarea></div>
   </div>
@@ -187,7 +186,8 @@ function anualDe(m){return Math.round(m*12*(1-CAT.descuento_anual));}
 function onPais(){
   const p=pais();
   const tr=p.transportadoras||[];
-  $('curinfo').textContent='Moneda: '+p.moneda+' · Usuario adicional '+fmt(p.usuario_adicional_mes)+'/mes · Empleado adicional '+fmt(p.empleado_adicional_mes)+'/mes'+(tr.length?' · Transportadoras: '+tr.join(', '):'');
+  const marcaTxt = p.codigo==='GT' ? ' · Marca: Efficaex' : '';
+  $('curinfo').textContent='Moneda: '+p.moneda+marcaTxt+' · Usuario adicional '+fmt(p.usuario_adicional_mes)+'/mes · Empleado adicional '+fmt(p.empleado_adicional_mes)+'/mes'+(tr.length?' · Transportadoras: '+tr.join(', '):'');
   $('lbl_mensual').textContent='Valor mensual ('+p.moneda+')';
   $('lbl_anual').textContent='Valor anual ('+p.moneda+', −20%)';
   // adicionales por país
@@ -260,10 +260,10 @@ function datos(){
     empresa:$('empresa').value.trim(), nombre_corto:$('nombre_corto').value.trim()||undefined,
     contacto:{nombre:$('c_nombre').value.trim(),cargo:$('c_cargo').value.trim()},
     ciudad:$('ciudad').value.trim()||undefined, fecha:fechaLarga($('fecha').value), vigencia:fechaLarga($('vigencia').value),
-    solicitud:$('solicitud').value.trim()||solicitudAuto(), ventajas_titulo:$('ventajas').value.trim()||undefined,
+    solicitud:$('solicitud').value.trim()||solicitudAuto(),
     moneda:monedaObj(),
     plan:{nombre:p.nombre, descripcion:`${p.usuarios} usuarios`, mensual:parseFloat($('mensual').value)||0, anual:(periodo==='mensual'?null:(parseFloat($('anual').value)||null))},
-    requerimientos:req.slice(0,5), servicios:serv, transportadoras:pais().transportadoras||[],
+    requerimientos:req.slice(0,5), servicios:serv, transportadoras:pais().transportadoras||[], marca:(pais().codigo==='GT'?'efficaex':'grupoeffi'),
     nota_capacitacion:notaCap, condicion_extra:$('cond').value.trim()||undefined,
     firma:(()=>{const o={nombre:$('f_nombre').value.trim(),cargo:$('f_cargo').value.trim(),celular:$('f_cel').value.trim(),correo:$('f_correo').value.trim()};Object.keys(o).forEach(k=>{if(!o[k])delete o[k];});return o;})()
   };
