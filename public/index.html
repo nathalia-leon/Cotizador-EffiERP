@@ -79,11 +79,11 @@
       <div class="field"><label>Contacto — nombre</label><input type="text" id="c_nombre" placeholder="Felipe Benavidez"></div>
       <div class="field"><label>Contacto — cargo</label><input type="text" id="c_cargo" placeholder="Coordinador de Tecnología"></div>
       <div class="field"><label>Ciudad</label><input type="text" id="ciudad" placeholder="Medellín"></div>
-      <div class="field"><label>Fecha</label><input type="text" id="fecha" placeholder="7 de diciembre de 2026"></div>
-      <div class="field"><label>Vigencia (hasta)</label><input type="text" id="vigencia" placeholder="22 de diciembre de 2026"></div>
+      <div class="field"><label>Fecha</label><input type="date" id="fecha"></div>
+      <div class="field"><label>Vigencia (hasta)</label><input type="date" id="vigencia"></div>
       <div class="field"><label>Título de ventajas</label><input type="text" id="ventajas" placeholder="Ventajas para el área de tecnología"></div>
     </div>
-    <div class="field"><label>Solicitud del cliente (en minúscula, sin punto final)</label><textarea id="solicitud" placeholder="un ERP para 10 usuarios, con factura electrónica, firma y capacitación para su equipo"></textarea></div>
+    <div class="field"><label>Solicitud del cliente (opcional — se arma sola con el plan y los servicios)</label><textarea id="solicitud" placeholder="Déjalo vacío y se genera automáticamente. Solo escribe aquí si quieres personalizar el texto."></textarea></div>
   </div>
 
   <div class="card">
@@ -118,12 +118,23 @@
       <label class="sw"><input type="checkbox" id="c_cap" checked><span></span></label>
       <div class="name">Capacitación
         <small><input class="hrs" type="number" id="cap_h" value="20" min="0"> horas × <input class="hrs" type="number" id="cap_r" step="1000" min="0"> c/u</small>
+        <small>Horas sin costo (cortesía): <input class="hrs" type="number" id="cap_free" value="0" min="0"> · Descuento al resto: <select id="cap_desc"><option value="0">Sin descuento</option><option value="10">10%</option><option value="15">15%</option><option value="20">20%</option></select></small>
       </div>
       <div class="amt"><input type="number" id="v_cap" readonly></div>
     </div>
     <div class="note" id="doc_nota" style="display:block;opacity:.85;"></div>
     <div class="note" id="note_est">Algún valor de factura o firma en este país es un estimado o se cobra por documento. Revisa la nota de arriba y confírmalo antes de enviar.</div>
     <div class="field" style="margin-top:14px;"><label>Condición adicional (opcional)</label><input type="text" id="cond" placeholder=""></div>
+  </div>
+
+  <div class="card">
+    <h2>Firma de quien presenta la oferta</h2>
+    <div class="grid2">
+      <div class="field"><label>Nombre</label><input type="text" id="f_nombre" placeholder="Nombre de quien presenta"></div>
+      <div class="field"><label>Cargo</label><select id="f_cargo"><option>Líder Comercial</option><option>Ejecutivo Comercial</option></select></div>
+      <div class="field"><label>Celular</label><input type="text" id="f_cel" placeholder="300 000 0000"></div>
+      <div class="field"><label>Correo</label><input type="text" id="f_correo" placeholder="correo@grupoeffi.com"></div>
+    </div>
   </div>
 
   <div class="totals">
@@ -155,9 +166,19 @@ async function load(){
   ps.addEventListener('change', onPais);
   sel.addEventListener('change', fillPlan);
   $('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;periodo=b.dataset.p;[...$('seg').children].forEach(x=>x.classList.toggle('active',x===b));$('anual').disabled=(periodo==='mensual');calc();});
-  ['mensual','anual','v_fact','v_firma','cap_h','cap_r','c_fact','c_firma','c_cap'].forEach(id=>{$(id).addEventListener('input',calc);$(id).addEventListener('change',calc);});
+  ['mensual','anual','v_fact','v_firma','cap_h','cap_r','cap_free','cap_desc','c_fact','c_firma','c_cap'].forEach(id=>{$(id).addEventListener('input',calc);$(id).addEventListener('change',calc);});
+  // fechas por defecto: hoy y +11 días
+  const hoy=new Date(); const vig=new Date(hoy.getTime()+11*864e5);
+  $('fecha').value=iso(hoy); $('vigencia').value=iso(vig);
+  // firma por defecto (desde la config de marca)
+  const fd=CAT.firma||{};
+  $('f_nombre').value=fd.nombre||''; $('f_cel').value=fd.celular||''; $('f_correo').value=fd.correo||'';
+  if(fd.cargo && ![...$('f_cargo').options].some(o=>o.value===fd.cargo)){const o=document.createElement('option');o.textContent=fd.cargo;$('f_cargo').insertBefore(o,$('f_cargo').firstChild);} if(fd.cargo)$('f_cargo').value=fd.cargo;
   onPais();
 }
+function iso(d){return d.toISOString().slice(0,10);}
+const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+function fechaLarga(v){ if(!v) return ''; const [y,m,dd]=v.split('-').map(Number); if(!y||!m||!dd) return v; return dd+' de '+MESES[m-1]+' de '+y; }
 function pais(){return CAT.paises.find(p=>p.codigo===$('pais').value);}
 function plan(){return CAT.planes.find(p=>p.nombre===$('plan').value);}
 function fmt(n){const p=pais();const s=new Intl.NumberFormat(p.locale,{maximumFractionDigits:p.decimales,minimumFractionDigits:0}).format(n||0);return p.simbolo+s;}
@@ -187,7 +208,27 @@ function fillPlan(){
   $('meta').innerHTML=`<b>${p.sucursales}</b> suc · <b>${p.usuarios}</b> usuarios · <b>${p.empleados}</b> empl · ilimitado`;
   calc();
 }
-function capTotal(){return (parseFloat($('cap_h').value)||0)*(parseFloat($('cap_r').value)||0);}
+function capInfo(){
+  const horas=Math.max(0,parseFloat($('cap_h').value)||0);
+  const rate=parseFloat($('cap_r').value)||0;
+  const free=Math.min(horas,Math.max(0,parseFloat($('cap_free').value)||0));
+  const desc=parseFloat($('cap_desc').value)||0;
+  const cobradas=Math.max(0,horas-free);
+  const bruto=cobradas*rate;
+  const neto=Math.round(bruto*(1-desc/100));
+  return {horas,rate,free,desc,cobradas,bruto,neto,cortesiaVal:free*rate};
+}
+function capTotal(){return capInfo().neto;}
+function solicitudAuto(){
+  const p=plan();
+  let s=`una propuesta de Effi ERP en el plan ${p.nombre} para ${p.usuarios} usuarios`;
+  const extra=[];
+  if($('c_fact').checked) extra.push('factura electrónica');
+  if($('c_firma').checked) extra.push('firma electrónica');
+  if($('c_cap').checked) extra.push('capacitación para su equipo');
+  if(extra.length){const last=extra.pop();s+=', con '+(extra.length?extra.join(', ')+' y '+last:last);}
+  return s.slice(0,150);
+}
 function addTotal(){let a=0;if($('c_fact').checked)a+=parseFloat($('v_fact').value)||0;if($('c_firma').checked)a+=parseFloat($('v_firma').value)||0;if($('c_cap').checked)a+=capTotal();return a;}
 function calc(){
   $('v_cap').value=capTotal();
@@ -199,21 +240,32 @@ function calc(){
 }
 function monedaObj(){const p=pais();return {codigo:p.moneda,simbolo:p.simbolo,decimales:p.decimales,locale:p.locale,pais:p.nombre};}
 function datos(){
-  const p=plan(), horas=parseFloat($('cap_h').value)||0, rate=parseFloat($('cap_r').value)||0;
+  const p=plan();
   const req=[{icono:'FaUsers',titulo:`${p.usuarios} usuarios`,detalle:`Plan ${p.nombre}: ${p.usuarios} usuarios, ${p.sucursales} sucursales, ${p.empleados} empleados y uso ilimitado de funciones.`}];
-  const serv=[];
+  const serv=[]; let notaCap;
   if($('c_fact').checked){req.push({icono:'FaFileInvoiceDollar',titulo:'Factura electrónica',detalle:'Emisión de documentos electrónicos ante la entidad tributaria del país, integrada al módulo de ventas.'});serv.push({concepto:'Factura electrónica',valor:parseFloat($('v_fact').value)||0});}
   if($('c_firma').checked){req.push({icono:'FaFileSignature',titulo:'Firma electrónica',detalle:'Certificado de firma digital.'});serv.push({concepto:'Firma electrónica',valor:parseFloat($('v_firma').value)||0});}
-  if($('c_cap').checked){req.push({icono:'FaChalkboardTeacher',titulo:'Capacitación',detalle:`${horas} horas de acompañamiento y formación al equipo.`});serv.push({concepto:`Capacitación (${horas} horas × ${fmt(rate)})`,valor:capTotal()});}
+  if($('c_cap').checked){
+    const ci=capInfo();
+    let det=`${ci.horas} horas de acompañamiento y formación al equipo`; if(ci.free>0) det+=` (${ci.free} sin costo)`;
+    req.push({icono:'FaChalkboardTeacher',titulo:'Capacitación',detalle:det+'.'});
+    if(ci.neto>0){ let con=`Capacitación: ${ci.cobradas} h × ${fmt(ci.rate)}`; if(ci.desc>0) con+=` −${ci.desc}%`; serv.push({concepto:con.slice(0,48),valor:ci.neto}); }
+    const n=[];
+    if(ci.free>0) n.push(`Incluye ${ci.free} h de capacitación sin costo (cortesía, valor ${fmt(ci.cortesiaVal)}, −100%)`);
+    if(ci.desc>0) n.push(`Descuento del ${ci.desc}% aplicado a las ${ci.cobradas} h de capacitación`);
+    if(n.length) notaCap=(n.join('. ')+'.').slice(0,160);
+  }
   if(req.length<2) req.push({icono:'FaBoxes',titulo:'19 módulos',detalle:'Todos los módulos del ERP habilitados con uso ilimitado.'});
   return {
     empresa:$('empresa').value.trim(), nombre_corto:$('nombre_corto').value.trim()||undefined,
     contacto:{nombre:$('c_nombre').value.trim(),cargo:$('c_cargo').value.trim()},
-    ciudad:$('ciudad').value.trim()||undefined, fecha:$('fecha').value.trim(), vigencia:$('vigencia').value.trim(),
-    solicitud:$('solicitud').value.trim(), ventajas_titulo:$('ventajas').value.trim()||undefined,
+    ciudad:$('ciudad').value.trim()||undefined, fecha:fechaLarga($('fecha').value), vigencia:fechaLarga($('vigencia').value),
+    solicitud:$('solicitud').value.trim()||solicitudAuto(), ventajas_titulo:$('ventajas').value.trim()||undefined,
     moneda:monedaObj(),
     plan:{nombre:p.nombre, descripcion:`${p.usuarios} usuarios`, mensual:parseFloat($('mensual').value)||0, anual:(periodo==='mensual'?null:(parseFloat($('anual').value)||null))},
-    requerimientos:req.slice(0,5), servicios:serv, transportadoras:pais().transportadoras||[], condicion_extra:$('cond').value.trim()||undefined
+    requerimientos:req.slice(0,5), servicios:serv, transportadoras:pais().transportadoras||[],
+    nota_capacitacion:notaCap, condicion_extra:$('cond').value.trim()||undefined,
+    firma:(()=>{const o={nombre:$('f_nombre').value.trim(),cargo:$('f_cargo').value.trim(),celular:$('f_cel').value.trim(),correo:$('f_correo').value.trim()};Object.keys(o).forEach(k=>{if(!o[k])delete o[k];});return o;})()
   };
 }
 async function generar(format){
