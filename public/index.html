@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cotizador Effi ERP — genera la propuesta</title>
+<style>
+  :root{--azul-oscuro:#335A91;--navy:#00164E;--azul-claro:#477EB0;--amarillo:#ECBD2D;--gris:#5b6472;--linea:#e3e8ef;--bg:#f4f6f9;}
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:Helvetica,Arial,sans-serif;color:#1f2733;background:var(--bg);}
+  .wrap{max-width:900px;margin:0 auto;padding:24px 18px 80px;}
+  header.top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px;}
+  header.top img{height:50px;}
+  header.top h1{margin:0;font-size:20px;color:var(--navy);}
+  header.top p{margin:2px 0 0;font-size:13px;color:var(--gris);}
+  .card{background:#fff;border:1px solid var(--linea);border-radius:12px;padding:20px;margin-bottom:18px;box-shadow:0 1px 2px rgba(16,24,40,.04);}
+  .card h2{margin:0 0 14px;font-size:14px;color:var(--navy);text-transform:uppercase;letter-spacing:.04em;}
+  label{display:block;font-size:12px;font-weight:600;color:var(--gris);margin-bottom:5px;}
+  input[type=text],input[type=number],select,textarea{width:100%;padding:9px 11px;border:1px solid #cfd6e0;border-radius:8px;font-size:14px;color:#1f2733;background:#fff;font-family:inherit;}
+  textarea{resize:vertical;min-height:52px;}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--azul-claro);box-shadow:0 0 0 3px rgba(71,126,176,.15);}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .grid3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:14px;}
+  .field{margin-bottom:12px;}
+  .plan-meta{font-size:12.5px;color:var(--gris);margin-top:8px;}
+  .plan-meta b{color:var(--navy);}
+  .seg{display:inline-flex;border:1px solid #cfd6e0;border-radius:8px;overflow:hidden;}
+  .seg button{border:0;background:#fff;padding:9px 16px;font-size:13.5px;font-weight:600;color:var(--gris);cursor:pointer;}
+  .seg button.active{background:var(--navy);color:#fff;}
+  .addon{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--linea);}
+  .addon:last-child{border-bottom:0;}
+  .sw{position:relative;width:46px;height:26px;flex:0 0 auto;}
+  .sw input{opacity:0;width:0;height:0;}
+  .sw span{position:absolute;inset:0;background:#cfd6e0;border-radius:20px;transition:.15s;cursor:pointer;}
+  .sw span:before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.15s;}
+  .sw input:checked + span{background:var(--navy);}
+  .sw input:checked + span:before{transform:translateX(20px);}
+  .addon .name{flex:1;font-size:14px;font-weight:600;}
+  .addon .name small{display:block;color:var(--gris);font-weight:400;font-size:12px;}
+  .addon .amt{width:130px;} .addon .amt input{text-align:right;} .hrs{width:64px;}
+  .note{font-size:12px;color:#8a5a00;background:#fdf6e3;border:1px solid #f1e0a8;border-radius:8px;padding:8px 10px;margin-top:10px;display:none;}
+  .note.show{display:block;}
+  .totals{background:var(--navy);color:#fff;border-radius:12px;padding:20px;margin-bottom:18px;}
+  .trow{display:flex;justify-content:space-between;padding:6px 0;font-size:14px;border-bottom:1px solid rgba(255,255,255,.14);}
+  .trow:last-of-type{border-bottom:0;}
+  .big{margin-top:12px;padding-top:12px;border-top:2px solid var(--amarillo);display:flex;justify-content:space-between;align-items:baseline;}
+  .big .v{font-size:24px;font-weight:700;color:var(--amarillo);}
+  .actions{display:flex;gap:12px;flex-wrap:wrap;position:sticky;bottom:0;background:var(--bg);padding:14px 0;}
+  .btn{border:0;border-radius:10px;padding:13px 22px;font-size:15px;font-weight:700;cursor:pointer;}
+  .btn.primary{background:var(--navy);color:#fff;} .btn.alt{background:#fff;color:var(--navy);border:1.5px solid var(--navy);}
+  .btn[disabled]{opacity:.55;cursor:default;}
+  .status{font-size:13px;color:var(--gris);align-self:center;}
+  .err{color:#b42318;font-size:13px;margin-top:8px;white-space:pre-line;}
+  @media(max-width:640px){.grid2,.grid3{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <img src="logo-grupo-effi.png" alt="Grupo Effi">
+    <div><h1>Cotizador Effi ERP</h1><p>Elige el plan y los servicios, y genera la propuesta oficial en PowerPoint o PDF.</p></div>
+  </header>
+
+  <div class="card">
+    <h2>Cliente</h2>
+    <div class="grid2">
+      <div class="field"><label>Empresa (razón social)</label><input type="text" id="empresa" placeholder="FUTUPRO SAS"></div>
+      <div class="field"><label>Nombre corto</label><input type="text" id="nombre_corto" placeholder="FUTUPRO"></div>
+      <div class="field"><label>Contacto — nombre</label><input type="text" id="c_nombre" placeholder="Felipe Benavidez"></div>
+      <div class="field"><label>Contacto — cargo</label><input type="text" id="c_cargo" placeholder="Coordinador de Tecnología"></div>
+      <div class="field"><label>Ciudad</label><input type="text" id="ciudad" placeholder="Medellín"></div>
+      <div class="field"><label>Fecha</label><input type="text" id="fecha" placeholder="7 de diciembre de 2026"></div>
+      <div class="field"><label>Vigencia (hasta)</label><input type="text" id="vigencia" placeholder="22 de diciembre de 2026"></div>
+      <div class="field"><label>Título de ventajas</label><input type="text" id="ventajas" placeholder="Ventajas para el área de tecnología"></div>
+    </div>
+    <div class="field"><label>Solicitud del cliente (en minúscula, sin punto final)</label><textarea id="solicitud" placeholder="un ERP para 10 usuarios, con factura electrónica, firma y capacitación para su equipo"></textarea></div>
+  </div>
+
+  <div class="card">
+    <h2>Plan</h2>
+    <div class="grid3">
+      <div><label>Plan</label><select id="plan"></select></div>
+      <div><label>Periodo a ofrecer</label>
+        <div class="seg" id="seg"><button type="button" data-p="ambos" class="active">Mensual y anual</button><button type="button" data-p="mensual">Solo mensual</button></div>
+      </div>
+      <div><label>Valor mensual (COP)</label><input type="number" id="mensual" min="0" step="1000"></div>
+    </div>
+    <div class="grid3" style="margin-top:12px;">
+      <div class="plan-meta" id="meta"></div>
+      <div></div>
+      <div><label>Valor anual (COP)</label><input type="number" id="anual" min="0" step="1000"></div>
+    </div>
+    <div class="note" id="noteprice">Este plan aún no tiene precio confirmado en el catálogo. Escribe el valor mensual (y anual si aplica).</div>
+  </div>
+
+  <div class="card">
+    <h2>Servicios adicionales — con o sin</h2>
+    <div class="addon">
+      <label class="sw"><input type="checkbox" id="c_fact" checked><span></span></label>
+      <div class="name" id="n_fact">Factura electrónica<small>Plan anual ilimitado de documentos electrónicos</small></div>
+      <div class="amt"><input type="number" id="v_fact" step="1000" min="0"></div>
+    </div>
+    <div class="addon">
+      <label class="sw"><input type="checkbox" id="c_firma" checked><span></span></label>
+      <div class="name" id="n_firma">Firma electrónica<small>Certificado de firma digital</small></div>
+      <div class="amt"><input type="number" id="v_firma" step="1000" min="0"></div>
+    </div>
+    <div class="addon">
+      <label class="sw"><input type="checkbox" id="c_cap" checked><span></span></label>
+      <div class="name">Capacitación
+        <small><input class="hrs" type="number" id="cap_h" value="20" min="0"> horas × <input class="hrs" type="number" id="cap_r" step="1000" min="0"> c/u</small>
+      </div>
+      <div class="amt"><input type="number" id="v_cap" readonly></div>
+    </div>
+    <div class="field" style="margin-top:14px;"><label>Condición adicional (opcional)</label><input type="text" id="cond" placeholder="Usuario adicional: $35.000 al mes. Empleado adicional: $3.500 al mes."></div>
+  </div>
+
+  <div class="totals">
+    <div class="trow"><span id="plan_lbl">Plan</span><span id="t_base">$0</span></div>
+    <div class="trow"><span>Servicios adicionales (pago único)</span><span id="t_add">$0</span></div>
+    <div class="big"><span id="total_lbl">Total primer pago (mensual)</span><span class="v" id="t_total">$0</span></div>
+  </div>
+
+  <div class="actions">
+    <button class="btn primary" id="btn-pptx">Generar PowerPoint (.pptx)</button>
+    <button class="btn alt" id="btn-pdf">Generar PDF</button>
+    <span class="status" id="status"></span>
+  </div>
+  <div class="err" id="err"></div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const fmt=new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0});
+let CAT=null, periodo='ambos';
+
+async function load(){
+  CAT=await fetch('planes.json').then(r=>r.json());
+  const sel=$('plan');
+  CAT.planes.forEach(p=>{const o=document.createElement('option');o.value=p.nombre;o.textContent=p.nombre;sel.appendChild(o);});
+  sel.value='BUSINESS 3';
+  const ad=CAT.adicionales;
+  $('n_fact').firstChild.textContent=ad.factura_electronica.concepto+' ';
+  $('n_firma').firstChild.textContent=ad.firma_electronica.concepto+' ';
+  $('v_fact').value=ad.factura_electronica.valor;
+  $('v_firma').value=ad.firma_electronica.valor;
+  $('cap_r').value=ad.capacitacion_hora;
+  if(CAT.usuario_adicional_mes) $('cond').placeholder=`Usuario adicional: ${fmt.format(CAT.usuario_adicional_mes)} al mes. Empleado adicional: ${fmt.format(CAT.empleado_adicional_mes)} al mes.`;
+  sel.addEventListener('change', fillPlan);
+  $('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;periodo=b.dataset.p;[...$('seg').children].forEach(x=>x.classList.toggle('active',x===b));$('anual').disabled=(periodo==='mensual');calc();});
+  ['mensual','anual','v_fact','v_firma','cap_h','cap_r','c_fact','c_firma','c_cap'].forEach(id=>{$(id).addEventListener('input',calc);$(id).addEventListener('change',calc);});
+  fillPlan();
+}
+function plan(){return CAT.planes.find(p=>p.nombre===$('plan').value);}
+function fillPlan(){
+  const p=plan();
+  $('mensual').value=p.mensual==null?'':p.mensual;
+  $('anual').value=p.anual==null?'':p.anual;
+  $('noteprice').classList.toggle('show',p.mensual==null);
+  $('meta').innerHTML=`<b>${p.sucursales}</b> suc · <b>${p.usuarios}</b> usuarios · <b>${p.empleados}</b> empl · ilimitado`;
+  calc();
+}
+function capTotal(){return (parseFloat($('cap_h').value)||0)*(parseFloat($('cap_r').value)||0);}
+function addTotal(){let a=0;if($('c_fact').checked)a+=parseFloat($('v_fact').value)||0;if($('c_firma').checked)a+=parseFloat($('v_firma').value)||0;if($('c_cap').checked)a+=capTotal();return a;}
+function calc(){
+  $('v_cap').value=capTotal();
+  const base=parseFloat($('mensual').value)||0, add=addTotal();
+  $('plan_lbl').textContent=`Plan ${$('plan').value} (mensual)`;
+  $('t_base').textContent=fmt.format(base)+' / mes';
+  $('t_add').textContent=fmt.format(add);
+  $('t_total').textContent=fmt.format(base+add);
+}
+function datos(){
+  const p=plan(), horas=parseFloat($('cap_h').value)||0, rate=parseFloat($('cap_r').value)||0;
+  const req=[{icono:'FaUsers',titulo:`${p.usuarios} usuarios`,detalle:`Plan ${p.nombre}: ${p.usuarios} usuarios, ${p.sucursales} sucursales, ${p.empleados} empleados y uso ilimitado de funciones.`}];
+  const serv=[];
+  if($('c_fact').checked){req.push({icono:'FaFileInvoiceDollar',titulo:'Factura electrónica',detalle:'Plan anual ilimitado de documentos electrónicos, con consultoría DIAN incluida.'});serv.push({concepto:$('n_fact').firstChild.textContent.trim(),valor:parseFloat($('v_fact').value)||0});}
+  if($('c_firma').checked){req.push({icono:'FaFileSignature',titulo:'Firma electrónica',detalle:'Certificado de firma digital anual.'});serv.push({concepto:$('n_firma').firstChild.textContent.trim(),valor:parseFloat($('v_firma').value)||0});}
+  if($('c_cap').checked){req.push({icono:'FaChalkboardTeacher',titulo:'Capacitación',detalle:`${horas} horas de acompañamiento y formación al equipo.`});serv.push({concepto:`Capacitación (${horas} horas × ${fmt.format(rate)})`,valor:capTotal()});}
+  if(req.length<2) req.push({icono:'FaBoxes',titulo:`${window.__MT||19} módulos`,detalle:'Todos los módulos del ERP habilitados con uso ilimitado.'});
+  return {
+    empresa:$('empresa').value.trim(), nombre_corto:$('nombre_corto').value.trim()||undefined,
+    contacto:{nombre:$('c_nombre').value.trim(),cargo:$('c_cargo').value.trim()},
+    ciudad:$('ciudad').value.trim()||undefined, fecha:$('fecha').value.trim(), vigencia:$('vigencia').value.trim(),
+    solicitud:$('solicitud').value.trim(), ventajas_titulo:$('ventajas').value.trim()||undefined,
+    plan:{nombre:p.nombre, descripcion:`${p.usuarios} usuarios`, mensual:parseFloat($('mensual').value)||0, anual:(periodo==='mensual'?null:(parseFloat($('anual').value)||null))},
+    servicios:serv, condicion_extra:$('cond').value.trim()||undefined
+  };
+}
+async function generar(format){
+  $('err').textContent=''; $('status').textContent='Generando…';
+  [$('btn-pptx'),$('btn-pdf')].forEach(b=>b.disabled=true);
+  try{
+    const res=await fetch('/api/generate?format='+format,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({datos:datos()})});
+    if(!res.ok){const j=await res.json().catch(()=>({error:'Error '+res.status}));throw new Error((j.error||'Error')+(j.detalles?':\n- '+j.detalles.join('\n- '):''));}
+    const blob=await res.blob();
+    const cd=res.headers.get('Content-Disposition')||'';
+    const m=cd.match(/filename="(.+?)"/); const name=m?m[1]:('Propuesta.'+(format==='pdf'?'pdf':'pptx'));
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();URL.revokeObjectURL(a.href);
+    $('status').textContent='Listo: '+name;
+  }catch(e){$('err').textContent=e.message;$('status').textContent='';}
+  finally{[$('btn-pptx'),$('btn-pdf')].forEach(b=>b.disabled=false);}
+}
+$('btn-pptx').addEventListener('click',()=>generar('pptx'));
+$('btn-pdf').addEventListener('click',()=>generar('pdf'));
+load();
+</script>
+</body>
+</html>

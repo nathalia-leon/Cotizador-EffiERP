@@ -1,0 +1,24 @@
+{
+  "_nota": "Catálogo de planes de Effi ERP (Colombia, COP). Precios confirmados solo para BUSINESS 2, 3 y 4. En los demás, mensual/anual van en null: pídeselos al comercial antes de usarlos. El anual equivale a mensual × 12 con 20% de descuento. Solo la Gerencia de Estrategia Comercial actualiza este archivo.",
+  "moneda": "COP",
+  "descuento_anual": 0.20,
+  "usuario_adicional_mes": 35000,
+  "empleado_adicional_mes": 3500,
+  "adicionales": {
+    "factura_electronica": { "concepto": "Factura electrónica (plan anual ilimitado)", "valor": 240000 },
+    "firma_electronica": { "concepto": "Firma electrónica (certificado digital anual)", "valor": 240000 },
+    "capacitacion_hora": 40000
+  },
+  "planes": [
+    { "nombre": "START",      "sucursales": 1,  "usuarios": 2,   "empleados": 8,   "mensual": null,   "anual": null },
+    { "nombre": "PRO",        "sucursales": 2,  "usuarios": 4,   "empleados": 16,  "mensual": null,   "anual": null },
+    { "nombre": "BUSINESS 1", "sucursales": 3,  "usuarios": 6,   "empleados": 24,  "mensual": null,   "anual": null },
+    { "nombre": "BUSINESS 2", "sucursales": 4,  "usuarios": 8,   "empleados": 32,  "mensual": 260000, "anual": 2496000 },
+    { "nombre": "BUSINESS 3", "sucursales": 6,  "usuarios": 10,  "empleados": 40,  "mensual": 300000, "anual": 2880000 },
+    { "nombre": "BUSINESS 4", "sucursales": 8,  "usuarios": 15,  "empleados": 60,  "mensual": 375000, "anual": 3600000 },
+    { "nombre": "BUSINESS 5", "sucursales": 10, "usuarios": 20,  "empleados": 80,  "mensual": null,   "anual": null },
+    { "nombre": "BUSINESS 6", "sucursales": 16, "usuarios": 30,  "empleados": 120, "mensual": null,   "anual": null },
+    { "nombre": "BUSINESS 7", "sucursales": 20, "usuarios": 40,  "empleados": 160, "mensual": null,   "anual": null }
+  ],
+  "_enterprise_corporate": "Los planes ENTERPRISE (desde 50 usuarios) y CORPORATE (desde 100 usuarios) se cotizan con propuesta especial de la Gerencia de Estrategia Comercial."
+}

@@ -1,0 +1,16 @@
+{
+  "_nota": "Datos fijos de Grupo Effi. Solo los edita la Gerencia de Estrategia Comercial.",
+  "firma": {
+    "nombre": "Nathalia León",
+    "cargo": "Gerente de Estrategia Comercial",
+    "celular": "320 564 5780",
+    "correo": "comercial@grupoeffi.com"
+  },
+  "cifras": [["+61.000", "clientes registrados"], ["Casi 1.000.000", "de pedidos entregados"], ["5 países", "en Latinoamérica y Centroamérica"]],
+  "modulos_total": 19,
+  "tokens_ia": "5 millones de tokens",
+  "webhooks": "151",
+  "moneda": "Valores en pesos colombianos (COP). Los precios del plan ya incluyen impuestos.",
+  "iva_servicios": "Los servicios adicionales se pagan completos en ambas opciones. Sus valores son sin IVA.",
+  "ciudad_por_defecto": "Medellín"
+}
