@@ -23,8 +23,11 @@ function buildHtml(d, { assetsDir, cfg }) {
   const esc = s => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const E = d.empresa.trim(), corto = (d.nombre_corto || E).trim(), nombre1 = d.contacto.nombre.trim().split(/\s+/)[0];
   const firma = Object.assign({}, cfg.firma, Object.fromEntries(Object.entries(d.firma || {}).filter(([, v]) => v != null && String(v).trim() !== ""))), MT = cfg.modulos_total;
-  const M = d.plan.mensual, AN = d.plan.anual, sv = d.servicios || [], sT = sv.reduce((a, b) => a + b.valor, 0), hasA = AN != null, hasS = sv.length > 0;
-  const ah = hasA ? 12 * M - AN : 0, pct = hasA ? Math.round(ah / (12 * M) * 100) : 0;
+  const PERIODOS = { mensual: { factor: 1, desc: 0, unidad: "al mes", corto: "mes", etiqueta: "mensual" }, trimestral: { factor: 3, desc: 0, unidad: "por trimestre", corto: "trimestre", etiqueta: "trimestral" }, semestral: { factor: 6, desc: 10, unidad: "por semestre", corto: "semestre", etiqueta: "semestral" }, anual: { factor: 12, desc: 20, unidad: "al año", corto: "año", etiqueta: "anual" } };
+  const per = PERIODOS[d.plan.periodo] || PERIODOS.mensual;
+  const M = d.plan.mensual, sv = d.servicios || [], sT = sv.reduce((a, b) => a + b.valor, 0), hasS = sv.length > 0;
+  const VP = d.plan.valor_periodo != null ? d.plan.valor_periodo : Math.round(M * per.factor * (1 - per.desc / 100));
+  const ah = per.factor * M - VP, cap1 = per.etiqueta.charAt(0).toUpperCase() + per.etiqueta.slice(1);
   const logo = b64(BR.main), erp = b64(BR.circle);
   const dash = b64("dash.png"), ai = b64("ai.png"), cot = b64("cot.png"), map = b64("map.png");
 
@@ -35,12 +38,13 @@ function buildHtml(d, { assetsDir, cfg }) {
   const sop = [["Chat", "Atención por WhatsApp para resolver dudas y requerimientos."], ["Acceso remoto", "Conexión de nuestro equipo especializado para resolver fallas."], ["Formación continua", "Seminarios y master class virtuales periódicos sobre los módulos."], ["Cambios de ley", `Ajustes derivados de la legislación ${LEY}.`], ["Nuevas versiones", "Mejoras y versiones durante el año en vigencia, siempre que no impliquen una nueva implementación."]];
 
   const rows = [];
-  rows.push(`<tr><td>Plan ${esc(d.plan.nombre)} (${esc(d.plan.descripcion)})</td><td class="r">${cop(M)} / mes</td>${hasA ? `<td class="r">${cop(AN)} / año</td>` : ""}</tr>`);
-  sv.forEach(x => rows.push(`<tr><td>${esc(x.concepto)}</td><td class="r">${cop(x.valor)}</td>${hasA ? `<td class="r">${cop(x.valor)}</td>` : ""}</tr>`));
-  if (hasS) rows.push(`<tr class="sub"><td>Servicios adicionales (pago completo)</td><td class="r">${cop(sT)}</td>${hasA ? `<td class="r">${cop(sT)}</td>` : ""}</tr>`);
-  rows.push(`<tr class="tot"><td>Primer pago</td><td class="r">${cop(M + sT)}</td>${hasA ? `<td class="r">${cop(AN + sT)}</td>` : ""}</tr>`);
+  rows.push(`<tr><td>Plan ${esc(d.plan.nombre)} (${esc(d.plan.descripcion)})</td><td class="r">${cop(VP)} / ${per.corto}</td></tr>`);
+  sv.forEach(x => rows.push(`<tr><td>${esc(x.concepto)}</td><td class="r">${cop(x.valor)}</td></tr>`));
+  if (hasS) rows.push(`<tr class="sub"><td>Servicios adicionales (pago único)</td><td class="r">${cop(sT)}</td></tr>`);
+  rows.push(`<tr class="tot"><td>Total primer pago</td><td class="r">${cop(VP + sT)}</td></tr>`);
 
-  const cond = [condMoneda, hasS ? (mon.codigo === "COP" ? (hasA ? cfg.iva_servicios : cfg.iva_servicios.replace(" en ambas opciones", "")) : (hasA ? cfg.iva_servicios : cfg.iva_servicios.replace(" en ambas opciones", "")).replace("Sus valores son sin IVA.", "Sus valores ya incluyen impuestos.")) : null, "Sin cláusulas de permanencia.", (d.nota_capacitacion || "").trim() || null, (d.condicion_extra || "").trim() || null, `Propuesta válida hasta el ${d.vigencia}.`].filter(Boolean);
+  const ivaBase = cfg.iva_servicios.replace(" en ambas opciones", "");
+  const cond = [condMoneda, hasS ? (mon.codigo === "COP" ? ivaBase : ivaBase.replace("Sus valores son sin IVA.", "Sus valores ya incluyen impuestos.")) : null, "Sin cláusulas de permanencia.", (d.nota_capacitacion || "").trim() || null, (d.condicion_extra || "").trim() || null, `Propuesta válida hasta el ${d.vigencia}.`].filter(Boolean);
 
   const req = (d.requerimientos || []).map(r => `<div class="rcard"><div class="rt">${esc(r.titulo)}</div><div class="rd">${esc(r.detalle)}</div></div>`).join("");
 
@@ -72,7 +76,7 @@ function buildHtml(d, { assetsDir, cfg }) {
   th{background:#00164E;color:#fff;text-align:left;padding:6px 8px;} th.r,td.r{text-align:right;}
   td{padding:6px 8px;border-bottom:1px solid #B9D6E8;}
   tr.sub td,tr.tot td{background:#EEF5FA;font-weight:bold;}
-  .pricecards{display:grid;grid-template-columns:${hasA ? "1fr 1fr" : "1fr"};gap:.18in;margin-bottom:.12in;}
+  .pricecards{display:grid;grid-template-columns:1fr;gap:.18in;margin-bottom:.12in;}
   .pc{border-radius:10px;padding:.2in;} .pc.m{background:#EEF5FA;} .pc.a{background:#00164E;color:#fff;}
   .pc .lab{font-weight:bold;font-size:13pt;} .pc.m .lab{color:#00388A;} .pc.a .lab{color:#FFD147;}
   .pc .amt{font-size:26pt;font-weight:bold;margin:.06in 0;} .pc.a .amt{color:#fff;}
@@ -159,13 +163,12 @@ function buildHtml(d, { assetsDir, cfg }) {
   </div>
 
   <div class="page">
-    <div class="hdr"><img src="${logo}"></div><h2>Inversión${hasA ? ": mensual o anual" : ""}</h2>
+    <div class="hdr"><img src="${logo}"></div><h2>Oferta económica</h2>
     <div class="pricecards">
-      <div class="pc m"><div class="lab">Opción mensual</div><div class="amt">${cop(M)} <span style="font-size:12pt;">al mes</span></div><div><b>Primer pago: ${cop(M + sT)}</b></div><div style="font-size:10pt;">${hasS ? `Mensualidad + servicios adicionales. Luego, ${cop(M)} al mes.` : "Pago mes a mes."}</div></div>
-      ${hasA ? `<div class="pc a"><div class="lab">Opción anual ${ah > 0 ? `<span class="badge">Ahorro ${pct} %</span>` : ""}</div><div class="amt">${cop(AN)} <span style="font-size:12pt;">al año</span></div><div><b>Primer año: ${cop(AN + sT)}</b></div><div style="font-size:10pt;">Plan anual + servicios adicionales.</div></div>` : ""}
+      <div class="pc ${per.desc > 0 ? "a" : "m"}"><div class="lab">Opción ${per.etiqueta} ${per.desc > 0 ? `<span class="badge">Ahorro ${per.desc} %</span>` : ""}</div><div class="amt">${cop(VP)} <span style="font-size:12pt;">${per.unidad}</span></div><div><b>Primer pago: ${cop(VP + sT)}</b></div><div style="font-size:10pt;">${hasS ? `${cap1} + servicios adicionales (pago único).` : `Pago ${per.unidad}.`}</div></div>
     </div>
-    <table><tr><th>Concepto</th><th class="r">${hasA ? "Mensual" : "Valor"}</th>${hasA ? '<th class="r">Anual</th>' : ""}</tr>${rows.join("")}</table>
-    ${hasA && ah > 0 ? `<p style="color:#00388A;font-weight:bold;">Con la opción anual ahorra ${cop(ah)} sobre el valor del plan, frente a ${cop(12 * M)} de doce mensualidades.</p>` : ""}
+    <table><tr><th>Concepto</th><th class="r">Valor</th></tr>${rows.join("")}</table>
+    ${per.desc > 0 && ah > 0 ? `<p style="color:#00388A;font-weight:bold;">Con la opción ${per.etiqueta} ahorra ${cop(ah)} frente a ${cop(per.factor * M)} de ${per.factor} mensualidades.</p>` : ""}
     <h3>Condiciones</h3><ul>${cond.map(c => `<li>${esc(c)}</li>`).join("")}</ul>
     <div class="foot">Propuesta Effi ERP para ${esc(E)}</div><div class="pg">7</div>
   </div>
@@ -187,7 +190,7 @@ function buildHtml(d, { assetsDir, cfg }) {
   <div class="page">
     <div class="hdr"><img src="${logo}"></div><h2>Tres pasos para empezar</h2>
     <div class="steps">
-      <div class="card step"><span class="num">1</span> <b>Confirme</b><p style="font-size:10.5pt;">${hasA ? "Nos indica si elige la opción mensual o anual." : "Nos confirma que acepta la propuesta."}</p></div>
+      <div class="card step"><span class="num">1</span> <b>Confirme</b><p style="font-size:10.5pt;">Nos confirma la opción ${per.etiqueta} y que acepta la propuesta.</p></div>
       <div class="card step"><span class="num">2</span> <b>Activamos</b><p style="font-size:10.5pt;">Habilitamos la cuenta de ${esc(E)}.</p></div>
       <div class="card step"><span class="num">3</span> <b>Arrancamos</b><p style="font-size:10.5pt;">Configuración inicial y capacitación.</p></div>
     </div>

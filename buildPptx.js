@@ -12,7 +12,7 @@ async function buildPptx(d, { assetsDir, cfg, outDir }) {
   need(d.fecha, "fecha"); need(d.vigencia, "vigencia"); need(d.solicitud, "solicitud");
   need(d.plan && d.plan.nombre, "plan.nombre"); need(d.plan && d.plan.descripcion, "plan.descripcion");
   if (!(d.plan && d.plan.mensual > 0)) err.push("Falta: plan.mensual (número, sin puntos ni $)");
-  if (d.plan && d.plan.anual != null && !(d.plan.anual > 0)) err.push("plan.anual debe ser un número o null si no hay opción anual");
+  if (d.plan && d.plan.periodo != null && !["mensual", "trimestral", "semestral", "anual"].includes(d.plan.periodo)) err.push("plan.periodo debe ser mensual, trimestral, semestral o anual");
   max(d.empresa, "empresa", 45); max((d.contacto || {}).nombre + ", " + (d.contacto || {}).cargo, "contacto (nombre + cargo)", 58);
   max(d.solicitud, "solicitud", 150); max(d.ventajas_titulo, "ventajas_titulo", 40); max(d.condicion_extra, "condicion_extra", 110);
   max(d.plan && d.plan.descripcion, "plan.descripcion", 22); max(d.plan && d.plan.nombre, "plan.nombre", 16);
@@ -167,27 +167,38 @@ async function buildPptx(d, { assetsDir, cfg, outDir }) {
   await im("cot.png", 3.6, y2 + .05, 4.2, "Cotizador de envíos con varias transportadoras");
   tx(s, "Pantallas con datos de demostración. Las tarifas de envío son ilustrativas.", .7, 10.08, 7.1, .22, { fontSize: 11, color: G });
 
-  const M = d.plan.mensual, AN = d.plan.anual, sT = sv.reduce((a, b) => a + b.valor, 0), hasA = AN != null, hasS = sv.length > 0;
-  s = page(hasA ? "Inversión: mensual o anual" : "Inversión");
-  const cards = [["Opción mensual", cop(M), "al mes", `Primer pago: ${cop(M + sT)}`, hasS ? `Mensualidad + servicios adicionales. Luego, ${cop(M)} al mes.` : "Pago mes a mes.", L, N, C.text1, K]];
-  if (hasA) cards.push(["Opción anual", cop(AN), "al año", `Primer año: ${cop(AN + sT)}`, hasS ? "Plan anual + servicios adicionales." : "Un solo pago por el año.", N, W, W, Y]);
-  const cw = hasA ? 3.45 : 7.1;
-  cards.forEach((o, i) => { const x = .7 + i * 3.65; box(s, x, 1.85, cw, 2.75, o[5]); tx(s, o[0], x + .25, 2.08, 1.6, .3, { fontSize: 16, bold: true, color: o[8] }); tx(s, [{ text: o[1], options: { fontSize: 32, bold: true } }, { text: "  " + o[2], options: { fontSize: 14 } }], x + .25, 2.5, cw - .35, .6, { color: o[6], valign: "middle" }); tx(s, o[3], x + .25, 3.3, cw - .45, .3, { fontSize: 16, bold: true, color: o[6] }); tx(s, o[4], x + .25, 3.65, cw - .5, .6, { color: o[7] }); });
-  const ah = hasA ? 12 * M - AN : 0, pct = hasA ? Math.round(ah / (12 * M) * 100) : 0;
-  if (hasA && ah > 0) { box(s, 6.1, 2.05, 1.5, .36, Y); tx(s, `Ahorro ${pct} %`, 6.1, 2.05, 1.5, .36, { bold: true, color: N, align: "center", valign: "middle" }); }
+  const PERIODOS = {
+    mensual:    { factor: 1,  desc: 0,  unidad: "al mes",        corto: "mes",       etiqueta: "mensual" },
+    trimestral: { factor: 3,  desc: 0,  unidad: "por trimestre", corto: "trimestre", etiqueta: "trimestral" },
+    semestral:  { factor: 6,  desc: 10, unidad: "por semestre",  corto: "semestre",  etiqueta: "semestral" },
+    anual:      { factor: 12, desc: 20, unidad: "al año",        corto: "año",        etiqueta: "anual" }
+  };
+  const per = PERIODOS[d.plan.periodo] || PERIODOS.mensual;
+  const M = d.plan.mensual, sT = sv.reduce((a, b) => a + b.valor, 0), hasS = sv.length > 0;
+  const VP = d.plan.valor_periodo != null ? d.plan.valor_periodo : Math.round(M * per.factor * (1 - per.desc / 100));
+  const cap1 = per.etiqueta.charAt(0).toUpperCase() + per.etiqueta.slice(1);
+  s = page("Oferta económica");
+  const osc = per.desc > 0, cardFill = osc ? N : L, cardTxt = osc ? W : C.text1, cardSub = osc ? C.accent5 : C.text1, titCol = osc ? Y : K;
+  box(s, .7, 1.85, 7.1, 2.35, cardFill);
+  tx(s, `Opción ${per.etiqueta}`, 1.0, 2.12, 4, .3, { fontSize: 18, bold: true, color: titCol });
+  if (per.desc > 0) { box(s, 5.55, 2.1, 1.95, .4, Y); tx(s, `Ahorro ${per.desc} %`, 5.55, 2.1, 1.95, .4, { bold: true, color: N, align: "center", valign: "middle" }); }
+  tx(s, [{ text: cop(VP), options: { fontSize: 38, bold: true } }, { text: "  " + per.unidad, options: { fontSize: 16 } }], 1.0, 2.62, 6.5, .7, { color: cardTxt, valign: "middle" });
+  tx(s, `Primer pago: ${cop(VP + sT)}`, 1.0, 3.45, 6.5, .35, { fontSize: 18, bold: true, color: cardTxt });
+  tx(s, hasS ? `${cap1} + servicios adicionales (pago único).` : `Pago ${per.unidad}.`, 1.0, 3.84, 6.5, .35, { fontSize: 13, color: cardSub });
   const hd = (t, a) => ({ text: t, options: { bold: true, color: W, fill: { color: N }, align: a || "left" } }), cl = (t, a, b) => ({ text: t, options: { align: a || "left", bold: !!b, color: C.text1, valign: "middle", ...(b ? { fill: { color: L } } : {}) } });
-  const rowf = (lbl, mv, av, b) => hasA ? [cl(lbl, 0, b), cl(mv, "right", b), cl(av, "right", b)] : [cl(lbl, 0, b), cl(mv, "right", b)];
-  const rows = [hasA ? [hd("Concepto"), hd("Mensual", "right"), hd("Anual", "right")] : [hd("Concepto"), hd("Valor", "right")], rowf(`Plan ${d.plan.nombre} (${d.plan.descripcion})`, cop(M) + " / mes", hasA ? cop(AN) + " / año" : "")];
-  sv.forEach(x => rows.push(rowf(x.concepto, cop(x.valor), cop(x.valor))));
-  if (hasS) rows.push(rowf("Servicios adicionales (pago completo)", cop(sT), cop(sT), 1));
-  rows.push(rowf("Primer pago", cop(M + sT), hasA ? cop(AN + sT) : "", 1));
+  const rows = [[hd("Concepto"), hd("Valor", "right")], [cl(`Plan ${d.plan.nombre} (${d.plan.descripcion})`, 0), cl(`${cop(VP)} / ${per.corto}`, "right")]];
+  sv.forEach(x => rows.push([cl(x.concepto, 0), cl(cop(x.valor), "right")]));
+  if (hasS) rows.push([cl("Servicios adicionales (pago único)", 0, 1), cl(cop(sT), "right", 1)]);
+  rows.push([cl("Total primer pago", 0, 1), cl(cop(VP + sT), "right", 1)]);
   const rh = sv.length > 3 ? .33 : .37;
-  s.addTable(rows, { x: .7, y: 4.9, w: 7.1, colW: hasA ? [3.8, 1.6, 1.7] : [5.3, 1.8], rowH: rh, fontSize: 13, margin: [.04, .1, .04, .1], border: { type: "solid", pt: .75, color: C.accent5 }, objectName: "Tabla de inversión" });
-  let yy = 4.9 + rows.length * rh + .2;
-  if (hasA && ah > 0) { tx(s, `Con la opción anual ahorra ${cop(ah)} sobre el valor del plan, frente a ${cop(12 * M)} de doce mensualidades.`, .7, yy, 7.1, .5, { fontSize: 14, bold: true, color: K }); yy += .6; }
+  s.addTable(rows, { x: .7, y: 4.75, w: 7.1, colW: [5.3, 1.8], rowH: rh, fontSize: 13, margin: [.04, .1, .04, .1], border: { type: "solid", pt: .75, color: C.accent5 }, objectName: "Tabla de inversión" });
+  let yy = 4.75 + rows.length * rh + .2;
+  const ah = per.factor * M - VP;
+  if (per.desc > 0 && ah > 0) { tx(s, `Con la opción ${per.etiqueta} ahorra ${cop(ah)} frente a ${cop(per.factor * M)} de ${per.factor} mensualidades.`, .7, yy, 7.1, .5, { fontSize: 14, bold: true, color: K }); yy += .6; }
   else yy += .1;
   tx(s, "Condiciones", .7, yy, 7, .3, { fontSize: 17, bold: true, color: N });
-  const cd = [condMoneda, hasS ? (mon.codigo === "COP" ? (hasA ? cfg.iva_servicios : cfg.iva_servicios.replace(" en ambas opciones", "")) : (hasA ? cfg.iva_servicios : cfg.iva_servicios.replace(" en ambas opciones", "")).replace("Sus valores son sin IVA.", "Sus valores ya incluyen impuestos.")) : null, "Sin cláusulas de permanencia.", (d.nota_capacitacion || "").trim() || null, (d.condicion_extra || "").trim() || null, `Propuesta válida hasta el ${d.vigencia}.`].filter(Boolean);
+  const ivaBase = cfg.iva_servicios.replace(" en ambas opciones", "");
+  const cd = [condMoneda, hasS ? (mon.codigo === "COP" ? ivaBase : ivaBase.replace("Sus valores son sin IVA.", "Sus valores ya incluyen impuestos.")) : null, "Sin cláusulas de permanencia.", (d.nota_capacitacion || "").trim() || null, (d.condicion_extra || "").trim() || null, `Propuesta válida hasta el ${d.vigencia}.`].filter(Boolean);
   tx(s, cd.map((t, i) => ({ text: t, options: { bullet: { indent: 12 }, breakLine: i < cd.length - 1, paraSpaceAfter: 4 } })), .7, yy + .37, 7.1, 10.3 - (yy + .37));
 
   s = page("Dónde estamos");
@@ -204,7 +215,7 @@ async function buildPptx(d, { assetsDir, cfg, outDir }) {
   tx(s, "Fulfillment y bodegas y los paquetes adicionales de SMS se cotizan aparte. Los fletes se cotizan en logística.", .7, 9.98, 7.1, .25, { fontSize: 12, color: G });
 
   s = page("Tres pasos para empezar");
-  [["Confirme", hasA ? "Nos indica si elige la opción mensual o anual." : "Nos confirma que acepta la propuesta."], ["Activamos", `Habilitamos la cuenta de ${E}.`], ["Arrancamos", "Configuración inicial y capacitación."]].forEach((o, i) => { const x = .7 + i * 2.43; box(s, x, 1.85, 2.24, 1.75, L); s.addShape(S.ellipse, { x: x + .2, y: 2.03, w: .5, h: .5, fill: { color: K } }); tx(s, String(i + 1), x + .2, 2.03, .5, .5, { fontSize: 18, bold: true, color: W, align: "center", valign: "middle" }); tx(s, o[0], x + .82, 2.03, 1.35, .5, { fontSize: 16, bold: true, color: N, valign: "middle" }); tx(s, o[1], x + .2, 2.7, 1.9, .75); });
+  [["Confirme", `Nos confirma la opción ${per.etiqueta} y que acepta la propuesta.`], ["Activamos", `Habilitamos la cuenta de ${E}.`], ["Arrancamos", "Configuración inicial y capacitación."]].forEach((o, i) => { const x = .7 + i * 2.43; box(s, x, 1.85, 2.24, 1.75, L); s.addShape(S.ellipse, { x: x + .2, y: 2.03, w: .5, h: .5, fill: { color: K } }); tx(s, String(i + 1), x + .2, 2.03, .5, .5, { fontSize: 18, bold: true, color: W, align: "center", valign: "middle" }); tx(s, o[0], x + .82, 2.03, 1.35, .5, { fontSize: 16, bold: true, color: N, valign: "middle" }); tx(s, o[1], x + .2, 2.7, 1.9, .75); });
   tx(s, "La implementación, la capacitación y el acompañamiento son virtuales. Si el proyecto requiere acompañamiento presencial, se haría con viáticos a cargo del cliente, según propuesta enviada aparte.", .7, 3.8, 7.1, .72);
   tx(s, "Soporte sin costo adicional durante la permanencia del servicio", .7, 4.72, 7.1, .35, { fontSize: 17, bold: true, color: N });
   const u = [["FaWhatsapp", "Chat", "Atención por WhatsApp para resolver dudas y requerimientos."], ["FaDesktop", "Acceso remoto", "Conexión de nuestro equipo especializado para resolver fallas."], ["FaGraduationCap", "Formación continua", "Seminarios y master class virtuales periódicos sobre los módulos."], ["FaBalanceScale", "Cambios de ley", `Ajustes derivados de la legislación ${LEY}.`], ["FaSyncAlt", "Nuevas versiones", "Mejoras y versiones durante el año en vigencia, siempre que no impliquen una nueva implementación."]];
