@@ -104,6 +104,11 @@
       <div></div>
       <div><label id="lbl_vp">Valor del periodo</label><input type="number" id="valor_periodo" readonly></div>
     </div>
+    <div class="grid3" style="margin-top:12px;">
+      <div><label id="lbl_uadic">Usuarios adicionales</label><input type="number" id="u_adic" min="0" value="0" step="1"></div>
+      <div><label id="lbl_eadic">Empleados adicionales</label><input type="number" id="e_adic" min="0" value="0" step="1"></div>
+      <div><label id="lbl_adic">Adicionales (periodo, precio full)</label><input type="number" id="adic_periodo" readonly></div>
+    </div>
   </div>
 
   <div class="card">
@@ -143,6 +148,7 @@
 
   <div class="totals">
     <div class="trow"><span id="plan_lbl">Plan</span><span id="t_base">—</span></div>
+    <div class="trow" id="row_adic" style="display:none;"><span id="adic_lbl">Usuarios/empleados adicionales</span><span id="t_adic">—</span></div>
     <div class="trow"><span>Servicios adicionales (pago único)</span><span id="t_add">—</span></div>
     <div class="big"><span id="total_lbl">Total primer pago</span><span class="v" id="t_total">—</span></div>
   </div>
@@ -160,6 +166,7 @@ let CAT=null;
 const PERIODOS={mensual:{f:1,d:0,corto:'mes',lbl:'mensual'},trimestral:{f:3,d:0,corto:'trimestre',lbl:'trimestral'},semestral:{f:6,d:10,corto:'semestre',lbl:'semestral'},anual:{f:12,d:20,corto:'año',lbl:'anual'}};
 function per(){return PERIODOS[$('periodo').value]||PERIODOS.mensual;}
 function valorPeriodo(){const m=parseFloat($('mensual').value)||0;const p=per();return Math.round(m*p.f*(1-p.d/100));}
+function extrasInfo(){const p=pais(),pr=per();const ua=Math.max(0,parseInt($('u_adic').value)||0),ea=Math.max(0,parseInt($('e_adic').value)||0);const uVal=ua*(p.usuario_adicional_mes||0)*pr.f,eVal=ea*(p.empleado_adicional_mes||0)*pr.f;return {ua,ea,uVal,eVal,total:uVal+eVal};}
 
 async function load(){
   CAT=await fetch('planes.json').then(r=>r.json());
@@ -171,7 +178,7 @@ async function load(){
   sel.value='BUSINESS 3';
   ps.addEventListener('change', onPais);
   sel.addEventListener('change', fillPlan);
-  ['mensual','periodo','v_fact','v_firma','cap_h','cap_r','cap_free','cap_desc','c_fact','c_firma','c_cap'].forEach(id=>{$(id).addEventListener('input',calc);$(id).addEventListener('change',calc);});
+  ['mensual','periodo','u_adic','e_adic','v_fact','v_firma','cap_h','cap_r','cap_free','cap_desc','c_fact','c_firma','c_cap'].forEach(id=>{$(id).addEventListener('input',calc);$(id).addEventListener('change',calc);});
   // fechas por defecto: hoy y +11 días
   const hoy=new Date(); const vig=new Date(hoy.getTime()+11*864e5);
   $('fecha').value=iso(hoy); $('vigencia').value=iso(vig);
@@ -195,6 +202,8 @@ function onPais(){
   $('curinfo').textContent='Moneda: '+p.moneda+marcaTxt+' · Usuario adicional '+fmt(p.usuario_adicional_mes)+'/mes · Empleado adicional '+fmt(p.empleado_adicional_mes)+'/mes'+(tr.length?' · Transportadoras: '+tr.join(', '):'');
   $('lbl_mensual').textContent='Valor mensual ('+p.moneda+')';
   $('lbl_vp').textContent='Valor del periodo ('+p.moneda+')';
+  $('lbl_uadic').textContent='Usuarios adicionales ('+fmt(p.usuario_adicional_mes)+'/mes c/u)';
+  $('lbl_eadic').textContent='Empleados adicionales ('+fmt(p.empleado_adicional_mes)+'/mes c/u)';
   // adicionales por país
   if(p.factura_electronica==null){ $('c_fact').checked=false; $('v_fact').value=''; }
   else { $('c_fact').checked=true; $('v_fact').value=p.factura_electronica; }
@@ -236,13 +245,16 @@ function solicitudAuto(){
 function addTotal(){let a=0;if($('c_fact').checked)a+=parseFloat($('v_fact').value)||0;if($('c_firma').checked)a+=parseFloat($('v_firma').value)||0;if($('c_cap').checked)a+=capTotal();return a;}
 function calc(){
   $('v_cap').value=capTotal();
-  const pr=per(), vp=valorPeriodo(), add=addTotal();
+  const pr=per(), vp=valorPeriodo(), ex=extrasInfo(), add=addTotal();
   $('valor_periodo').value=vp;
+  $('adic_periodo').value=ex.total;
   $('plan_lbl').textContent=`Plan ${$('plan').value} (${pr.lbl})`;
   $('t_base').textContent=fmt(vp)+' / '+pr.corto+(pr.d>0?' (−'+pr.d+'%)':'');
+  if(ex.total>0){$('row_adic').style.display='';$('t_adic').textContent=fmt(ex.total)+' / '+pr.corto;}
+  else $('row_adic').style.display='none';
   $('t_add').textContent=fmt(add);
   $('total_lbl').textContent=`Total primer pago (${pr.lbl})`;
-  $('t_total').textContent=fmt(vp+add);
+  $('t_total').textContent=fmt(vp+ex.total+add);
 }
 function monedaObj(){const p=pais();return {codigo:p.moneda,simbolo:p.simbolo,decimales:p.decimales,locale:p.locale,pais:p.nombre};}
 function datos(){
@@ -268,7 +280,7 @@ function datos(){
     ciudad:$('ciudad').value.trim()||undefined, fecha:fechaLarga($('fecha').value), vigencia:fechaLarga($('vigencia').value),
     solicitud:$('solicitud').value.trim()||solicitudAuto(),
     moneda:monedaObj(),
-    plan:{nombre:p.nombre, descripcion:`${p.usuarios} usuarios`, mensual:parseFloat($('mensual').value)||0, periodo:$('periodo').value, valor_periodo:valorPeriodo()},
+    plan:{nombre:p.nombre, descripcion:`${p.usuarios} usuarios`, mensual:parseFloat($('mensual').value)||0, periodo:$('periodo').value, valor_periodo:valorPeriodo(), recurrentes:(()=>{const ex=extrasInfo(),r=[];if(ex.ua>0)r.push({concepto:`Usuarios adicionales (${ex.ua})`,valor:ex.uVal});if(ex.ea>0)r.push({concepto:`Empleados adicionales (${ex.ea})`,valor:ex.eVal});return r;})()},
     requerimientos:req.slice(0,5), servicios:serv, transportadoras:pais().transportadoras||[], marca:(pais().codigo==='GT'?'efficaex':'grupoeffi'), fisco:{ente:pais().ente_fiscal,ley:pais().legislacion},
     nota_capacitacion:notaCap, condicion_extra:$('cond').value.trim()||undefined,
     firma:(()=>{const o={nombre:$('f_nombre').value.trim(),cargo:$('f_cargo').value.trim(),celular:$('f_cel').value.trim(),correo:$('f_correo').value.trim()};Object.keys(o).forEach(k=>{if(!o[k])delete o[k];});return o;})()
