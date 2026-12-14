@@ -24,7 +24,9 @@
         "Servientrega",
         "Envía",
         "Inter Rapidísimo"
-      ]
+      ],
+      "ente_fiscal": "DIAN",
+      "legislacion": "colombiana"
     },
     {
       "codigo": "CRC",
@@ -43,7 +45,9 @@
       "factura_estimada": true,
       "transportadoras": [
         "Red Logistic"
-      ]
+      ],
+      "ente_fiscal": "Hacienda",
+      "legislacion": "costarricense"
     },
     {
       "codigo": "EC",
@@ -64,7 +68,9 @@
         "Servientrega Ecuador",
         "Gintracom",
         "Laar Courier"
-      ]
+      ],
+      "ente_fiscal": "SRI",
+      "legislacion": "ecuatoriana"
     },
     {
       "codigo": "GT",
@@ -83,7 +89,9 @@
       "factura_estimada": true,
       "transportadoras": [
         "Cargo Expreso"
-      ]
+      ],
+      "ente_fiscal": "SAT",
+      "legislacion": "guatemalteca"
     },
     {
       "codigo": "DO",
@@ -102,7 +110,9 @@
       "factura_estimada": true,
       "transportadoras": [
         "Gintracom"
-      ]
+      ],
+      "ente_fiscal": "DGII",
+      "legislacion": "dominicana"
     },
     {
       "codigo": "OTHER",
@@ -119,7 +129,9 @@
       "documento_nota": "Reporte mensual ilimitado de facturación electrónica: $10 USD/mes (anual $96).",
       "firma_estimada": true,
       "factura_estimada": false,
-      "transportadoras": []
+      "transportadoras": [],
+      "ente_fiscal": "la entidad tributaria",
+      "legislacion": "vigente"
     }
   ],
   "planes": [

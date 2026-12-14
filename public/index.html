@@ -89,15 +89,20 @@
     <h2>Plan</h2>
     <div class="grid3">
       <div><label>Plan</label><select id="plan"></select></div>
-      <div><label>Periodo a ofrecer</label>
-        <div class="seg" id="seg"><button type="button" data-p="ambos" class="active">Mensual y anual</button><button type="button" data-p="mensual">Solo mensual</button></div>
+      <div><label>Periodo a cotizar</label>
+        <select id="periodo">
+          <option value="mensual" selected>Mensual</option>
+          <option value="trimestral">Trimestral (× 3)</option>
+          <option value="semestral">Semestral (× 6, −10%)</option>
+          <option value="anual">Anual (× 12, −20%)</option>
+        </select>
       </div>
       <div><label id="lbl_mensual">Valor mensual</label><input type="number" id="mensual" min="0" step="1000"></div>
     </div>
     <div class="grid3" style="margin-top:12px;">
       <div class="plan-meta" id="meta"></div>
       <div></div>
-      <div><label id="lbl_anual">Valor anual (−20%)</label><input type="number" id="anual" min="0" step="1000"></div>
+      <div><label id="lbl_vp">Valor del periodo</label><input type="number" id="valor_periodo" readonly></div>
     </div>
   </div>
 
@@ -139,12 +144,11 @@
   <div class="totals">
     <div class="trow"><span id="plan_lbl">Plan</span><span id="t_base">—</span></div>
     <div class="trow"><span>Servicios adicionales (pago único)</span><span id="t_add">—</span></div>
-    <div class="big"><span id="total_lbl">Total primer pago (mensual)</span><span class="v" id="t_total">—</span></div>
+    <div class="big"><span id="total_lbl">Total primer pago</span><span class="v" id="t_total">—</span></div>
   </div>
 
   <div class="actions">
     <button class="btn primary" id="btn-pptx">Generar PowerPoint (.pptx)</button>
-    <button class="btn alt" id="btn-pdf">Generar PDF</button>
     <span class="status" id="status"></span>
   </div>
   <div class="err" id="err"></div>
@@ -152,7 +156,10 @@
 
 <script>
 const $=id=>document.getElementById(id);
-let CAT=null, periodo='ambos';
+let CAT=null;
+const PERIODOS={mensual:{f:1,d:0,corto:'mes',lbl:'mensual'},trimestral:{f:3,d:0,corto:'trimestre',lbl:'trimestral'},semestral:{f:6,d:10,corto:'semestre',lbl:'semestral'},anual:{f:12,d:20,corto:'año',lbl:'anual'}};
+function per(){return PERIODOS[$('periodo').value]||PERIODOS.mensual;}
+function valorPeriodo(){const m=parseFloat($('mensual').value)||0;const p=per();return Math.round(m*p.f*(1-p.d/100));}
 
 async function load(){
   CAT=await fetch('planes.json').then(r=>r.json());
@@ -164,8 +171,7 @@ async function load(){
   sel.value='BUSINESS 3';
   ps.addEventListener('change', onPais);
   sel.addEventListener('change', fillPlan);
-  $('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;periodo=b.dataset.p;[...$('seg').children].forEach(x=>x.classList.toggle('active',x===b));$('anual').disabled=(periodo==='mensual');calc();});
-  ['mensual','anual','v_fact','v_firma','cap_h','cap_r','cap_free','cap_desc','c_fact','c_firma','c_cap'].forEach(id=>{$(id).addEventListener('input',calc);$(id).addEventListener('change',calc);});
+  ['mensual','periodo','v_fact','v_firma','cap_h','cap_r','cap_free','cap_desc','c_fact','c_firma','c_cap'].forEach(id=>{$(id).addEventListener('input',calc);$(id).addEventListener('change',calc);});
   // fechas por defecto: hoy y +11 días
   const hoy=new Date(); const vig=new Date(hoy.getTime()+11*864e5);
   $('fecha').value=iso(hoy); $('vigencia').value=iso(vig);
@@ -181,7 +187,6 @@ function fechaLarga(v){ if(!v) return ''; const [y,m,dd]=v.split('-').map(Number
 function pais(){return CAT.paises.find(p=>p.codigo===$('pais').value);}
 function plan(){return CAT.planes.find(p=>p.nombre===$('plan').value);}
 function fmt(n){const p=pais();const s=new Intl.NumberFormat(p.locale,{maximumFractionDigits:p.decimales,minimumFractionDigits:0}).format(n||0);return p.simbolo+s;}
-function anualDe(m){return Math.round(m*12*(1-CAT.descuento_anual));}
 
 function onPais(){
   const p=pais();
@@ -189,7 +194,7 @@ function onPais(){
   const marcaTxt = p.codigo==='GT' ? ' · Marca: Efficaex' : '';
   $('curinfo').textContent='Moneda: '+p.moneda+marcaTxt+' · Usuario adicional '+fmt(p.usuario_adicional_mes)+'/mes · Empleado adicional '+fmt(p.empleado_adicional_mes)+'/mes'+(tr.length?' · Transportadoras: '+tr.join(', '):'');
   $('lbl_mensual').textContent='Valor mensual ('+p.moneda+')';
-  $('lbl_anual').textContent='Valor anual ('+p.moneda+', −20%)';
+  $('lbl_vp').textContent='Valor del periodo ('+p.moneda+')';
   // adicionales por país
   if(p.factura_electronica==null){ $('c_fact').checked=false; $('v_fact').value=''; }
   else { $('c_fact').checked=true; $('v_fact').value=p.factura_electronica; }
@@ -204,7 +209,6 @@ function onPais(){
 function fillPlan(){
   const p=plan(), code=pais().codigo, m=p.precios[code];
   $('mensual').value=m;
-  $('anual').value=anualDe(m);
   $('meta').innerHTML=`<b>${p.sucursales}</b> suc · <b>${p.usuarios}</b> usuarios · <b>${p.empleados}</b> empl · ilimitado`;
   calc();
 }
@@ -232,11 +236,13 @@ function solicitudAuto(){
 function addTotal(){let a=0;if($('c_fact').checked)a+=parseFloat($('v_fact').value)||0;if($('c_firma').checked)a+=parseFloat($('v_firma').value)||0;if($('c_cap').checked)a+=capTotal();return a;}
 function calc(){
   $('v_cap').value=capTotal();
-  const base=parseFloat($('mensual').value)||0, add=addTotal();
-  $('plan_lbl').textContent=`Plan ${$('plan').value} (mensual)`;
-  $('t_base').textContent=fmt(base)+' / mes';
+  const pr=per(), vp=valorPeriodo(), add=addTotal();
+  $('valor_periodo').value=vp;
+  $('plan_lbl').textContent=`Plan ${$('plan').value} (${pr.lbl})`;
+  $('t_base').textContent=fmt(vp)+' / '+pr.corto+(pr.d>0?' (−'+pr.d+'%)':'');
   $('t_add').textContent=fmt(add);
-  $('t_total').textContent=fmt(base+add);
+  $('total_lbl').textContent=`Total primer pago (${pr.lbl})`;
+  $('t_total').textContent=fmt(vp+add);
 }
 function monedaObj(){const p=pais();return {codigo:p.moneda,simbolo:p.simbolo,decimales:p.decimales,locale:p.locale,pais:p.nombre};}
 function datos(){
@@ -262,28 +268,27 @@ function datos(){
     ciudad:$('ciudad').value.trim()||undefined, fecha:fechaLarga($('fecha').value), vigencia:fechaLarga($('vigencia').value),
     solicitud:$('solicitud').value.trim()||solicitudAuto(),
     moneda:monedaObj(),
-    plan:{nombre:p.nombre, descripcion:`${p.usuarios} usuarios`, mensual:parseFloat($('mensual').value)||0, anual:(periodo==='mensual'?null:(parseFloat($('anual').value)||null))},
-    requerimientos:req.slice(0,5), servicios:serv, transportadoras:pais().transportadoras||[], marca:(pais().codigo==='GT'?'efficaex':'grupoeffi'),
+    plan:{nombre:p.nombre, descripcion:`${p.usuarios} usuarios`, mensual:parseFloat($('mensual').value)||0, periodo:$('periodo').value, valor_periodo:valorPeriodo()},
+    requerimientos:req.slice(0,5), servicios:serv, transportadoras:pais().transportadoras||[], marca:(pais().codigo==='GT'?'efficaex':'grupoeffi'), fisco:{ente:pais().ente_fiscal,ley:pais().legislacion},
     nota_capacitacion:notaCap, condicion_extra:$('cond').value.trim()||undefined,
     firma:(()=>{const o={nombre:$('f_nombre').value.trim(),cargo:$('f_cargo').value.trim(),celular:$('f_cel').value.trim(),correo:$('f_correo').value.trim()};Object.keys(o).forEach(k=>{if(!o[k])delete o[k];});return o;})()
   };
 }
-async function generar(format){
+async function generar(){
   $('err').textContent=''; $('status').textContent='Generando…';
-  [$('btn-pptx'),$('btn-pdf')].forEach(b=>b.disabled=true);
+  $('btn-pptx').disabled=true;
   try{
-    const res=await fetch('/api/generate?format='+format,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({datos:datos()})});
+    const res=await fetch('/api/generate?format=pptx',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({datos:datos()})});
     if(!res.ok){const j=await res.json().catch(()=>({error:'Error '+res.status}));throw new Error((j.error||'Error')+(j.detalles?':\n- '+j.detalles.join('\n- '):''));}
     const blob=await res.blob();
     const cd=res.headers.get('Content-Disposition')||'';
-    const m=cd.match(/filename="(.+?)"/); const name=m?m[1]:('Propuesta.'+(format==='pdf'?'pdf':'pptx'));
+    const m=cd.match(/filename="(.+?)"/); const name=m?m[1]:'Propuesta.pptx';
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();URL.revokeObjectURL(a.href);
     $('status').textContent='Listo: '+name;
   }catch(e){$('err').textContent=e.message;$('status').textContent='';}
-  finally{[$('btn-pptx'),$('btn-pdf')].forEach(b=>b.disabled=false);}
+  finally{$('btn-pptx').disabled=false;}
 }
-$('btn-pptx').addEventListener('click',()=>generar('pptx'));
-$('btn-pdf').addEventListener('click',()=>generar('pdf'));
+$('btn-pptx').addEventListener('click',()=>generar());
 load();
 </script>
 </body>
